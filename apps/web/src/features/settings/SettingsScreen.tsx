@@ -1,6 +1,8 @@
-import type { CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { Segmented, Switch } from '../../components/Ui';
 import { usePrefs, type Accent, type BoardTheme, type Corners, type PieceStyle, type Source, type TextSize, type UiTheme } from '../../state/prefs-store';
+import { piperReady, usePiperStatus } from '../../services/voice/piper';
+import { sttReady, useSttStatus } from '../../services/voice/stt';
 import './settings.css';
 
 const THEMES: Array<{ id: BoardTheme; label: string }> = [
@@ -31,6 +33,12 @@ const UI_THEMES: Array<{ id: UiTheme; label: string; bg: string; card: string }>
 
 export function SettingsScreen() {
   const prefs = usePrefs();
+  const piper = usePiperStatus((st) => st.state);
+  const stt = useSttStatus((st) => st.state);
+  useEffect(() => {
+    void piperReady();
+    void sttReady(true);
+  }, []);
   const apiUrl = (import.meta.env.VITE_API_URL as string | undefined) || 'el mismo servidor que esta página';
 
   return (
@@ -121,7 +129,22 @@ export function SettingsScreen() {
       <section className="cb-card cb-set" aria-labelledby="s-sound">
         <h2 className="cb-card__title" id="s-sound">Sonido</h2>
         <Switch checked={prefs.sound} onChange={(sound) => prefs.set({ sound })}>Sonido al confirmarse una jugada</Switch>
+        <Switch checked={prefs.voiceInput} onChange={(voiceInput) => prefs.set({ voiceInput })}>Controlar la partida con la voz (botón «Hablar»)</Switch>
+        {prefs.voiceInput && stt !== 'checking' && (
+          <p className="cb-field__note">
+            {stt === 'ready'
+              ? 'Di la jugada («caballo efe tres», «e dos e cuatro», «enroque corto») o una orden («pausa», «me rindo»). El audio se reconoce en este equipo y no sale de él.'
+              : 'El reconocimiento de voz se instala solo la primera vez que abres ChessBot (necesita internet y Python). Si no aparece, revisa tu conexión o el registro voice.log y vuelve a abrir.'}
+          </p>
+        )}
         <Switch checked={prefs.voice} onChange={(voice) => prefs.set({ voice })}>Leer en voz alta los comentarios del maestro</Switch>
+        {prefs.voice && piper !== 'checking' && (
+          <p className="cb-field__note">
+            {piper === 'ready'
+              ? 'Los maestros hablan con Piper, una voz neuronal que corre en este equipo.'
+              : 'Los maestros usan la voz del sistema porque Piper aún no está listo. Se instala automáticamente al abrir ChessBot la primera vez (necesita internet y Python); el progreso queda en voice.log.'}
+          </p>
+        )}
       </section>
 
       <section className="cb-card cb-set" aria-labelledby="s-src">

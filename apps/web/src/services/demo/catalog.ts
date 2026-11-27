@@ -1,16 +1,23 @@
 import type { Catalog } from '../../types/catalog';
+import { MASTER_LINES } from '../voice/phrases';
 
-// Catálogo del simulador. En producción lo entrega la API (GET /api/v1/catalog).
+// Catálogo del simulador. En producción lo entrega la API (GET /api/v1/catalog), así que los
+// textos de personalidad tienen que ser idénticos en ambos sitios: el JSON de la API es la
+// fuente de verdad y tests/commentary-sync.test.ts lo comprueba en cada ejecución de pruebas.
+//
+// `bio` y `catchphrase` son presentación: describen al personaje, no cambian cómo juega. Se
+// muestran en la ficha del maestro y en la pantalla de nueva partida. Son opcionales en el
+// esquema para que un catálogo antiguo o un maestro añadido por la API siga funcionando.
 export const DEMO_CATALOG: Catalog = {
   schemaVersion: 1,
   defaultMasterId: 'capablanca',
   defaultElo: 1500,
   masters: [
-    { id: 'capablanca', name: 'Capablanca', style: 'Claro, limpio y sin riesgos innecesarios.', hue: 205, emblem: 'k' },
-    { id: 'tal', name: 'Tal', style: 'Sacrifica piezas para enredar la partida.', hue: 8, emblem: 'n' },
-    { id: 'petrosian', name: 'Petrosian', style: 'Levanta un muro y espera tu error.', hue: 160, emblem: 'r' },
-    { id: 'morphy', name: 'Morphy', style: 'Desarrolla rápido y ataca el centro.', hue: 275, emblem: 'b' },
-    { id: 'fischer', name: 'Fischer', style: 'Directo, exacto y sin concesiones.', hue: 38, emblem: 'q' },
+    { id: 'capablanca', name: 'Capablanca', gender: 'hombre', style: 'Minimalista: simplifica hasta que la partida se explica sola.', bio: 'El Minimalista. Gana por eliminación de complicaciones: sus piezas no tienen apodos, el plan cabe en una servilleta y nunca levantó la voz en su vida. Si le preguntas por su jugada favorita, te explica la más corta.', catchphrase: 'Lo sencillo no falla.', hue: 205, emblem: 'k' },
+    { id: 'tal', name: 'Tal', gender: 'hombre', style: 'Incendiario: sacrifica material para comprar caos.', bio: 'El Incendiario. Sus piezas tienen fecha de caducidad y lo considera un rasgo de estilo. Calcula variantes como quien pide comida picante: siempre un paso más. Si hay humo, hay plan; si no hay humo, lo enciende él.', catchphrase: 'Si hay humo, hay plan.', hue: 8, emblem: 'n' },
+    { id: 'menchik', name: 'Vera Menchik', gender: 'mujer', style: 'La Muralla: cierra cada casilla y espera, sin prisa y sin ruido.', bio: 'Primera campeona mundial y la persona más imperturbable del tablero. Tiene un seguro de vida para cada peón, una segunda cerradura en el enroque y el té siempre caliente. Su jugada favorita es la que evita que pase algo.', catchphrase: 'La puerta sigue cerrada, y el té sigue caliente.', hue: 160, emblem: 'r' },
+    { id: 'polgar', name: 'Judit Polgár', gender: 'mujer', style: 'La Cazadora: va derecha al rey y no pide permiso.', bio: 'La mejor jugadora de la historia y la menos dispuesta a esperar turno. Abre líneas, pregunta primero y colecciona llegadas, no excusas. Las tablas tempranas le parecen una pérdida de agenda.', catchphrase: 'No he venido a jugar: he venido a cobrar.', hue: 320, emblem: 'b' },
+    { id: 'fischer', name: 'Fischer', gender: 'hombre', style: 'El Cínico: exacto, despiadado y sin una palabra de más.', bio: 'Muy cínico. No tiene frases célebres: tiene resultados. Improvisar le parece una confesión, las tablas tempranas una interrupción y el entusiasmo un ruido de vestíbulo. El tablero no tiene opiniones y, en su opinión, tú tampoco deberías.', catchphrase: 'El tablero habló. Y no dijo nada interesante.', hue: 38, emblem: 'q' },
   ],
   difficulties: [
     { id: 'principiante', label: 'Principiante', elo: 800, hint: 'Comete errores a la vista.' },
@@ -22,45 +29,7 @@ export const DEMO_CATALOG: Catalog = {
   ],
 };
 
-export const DEMO_COMMENTS: Record<string, { open: string[]; capture: string[]; check: string[]; win: string; lose: string; draw: string }> = {
-  capablanca: {
-    open: ['Desarrollo simple y centro firme.', 'La posición pide orden antes que prisa.', 'Cambiar piezas me favorece.'],
-    capture: ['Un cambio limpio. Sigo con ventaja de estructura.', 'Tomo y simplifico.'],
-    check: ['Jaque. Sin adornos.'],
-    win: 'Una partida ordenada. Gracias por jugarla.',
-    lose: 'Bien jugado. Encontraste el plan correcto.',
-    draw: 'Tablas. La posición estaba equilibrada.',
-  },
-  tal: {
-    open: ['Aquí hay algo en el aire…', 'Compliquemos esto un poco.', 'Una pieza por el ataque, ¿por qué no?'],
-    capture: ['¡Capturo! Veamos si sobrevives al ataque.', 'Material por iniciativa.'],
-    check: ['¡Jaque! Y esto apenas empieza.'],
-    win: 'El caos tenía razón.',
-    lose: 'Me defendiste mejor de lo que esperaba.',
-    draw: 'Tablas. Quedó demasiado tranquila para mi gusto.',
-  },
-  petrosian: {
-    open: ['Primero seguridad. Luego, veremos.', 'Cierro la posición. Paciencia.', 'Tu ataque no tiene por dónde entrar.'],
-    capture: ['Tomo. Mi estructura sigue intacta.'],
-    check: ['Jaque. Necesario, no brillante.'],
-    win: 'La defensa fue suficiente.',
-    lose: 'Rompiste el muro. Bien hecho.',
-    draw: 'Tablas. Nadie cedió terreno.',
-  },
-  morphy: {
-    open: ['¡Piezas al centro, rápido!', 'El desarrollo lo es todo.', 'Abramos líneas.'],
-    capture: ['Capturo y mantengo la iniciativa.'],
-    check: ['¡Jaque! El rey sigue en el centro.'],
-    win: 'Ataque directo. Así se juega.',
-    lose: 'Me alcanzaste el rey a tiempo. Bien jugado.',
-    draw: 'Tablas. Esperaba más fuego.',
-  },
-  fischer: {
-    open: ['La mejor jugada suele ser la más directa.', 'Preciso y sin dudar.', 'Presión constante.'],
-    capture: ['Tomo. Es lo correcto.'],
-    check: ['Jaque.'],
-    win: 'Sin comentarios. El tablero habló.',
-    lose: 'Buena partida. Revísala.',
-    draw: 'Tablas. No estoy conforme.',
-  },
-};
+// El simulador usa exactamente las mismas frases que la API. El alias mantiene el nombre que
+// ya conocía DemoGateway; los duelos y los espejos se reexportan para quien los emite.
+export const DEMO_COMMENTS = MASTER_LINES;
+export { RIVALRIES, fillNames, linesFor, rivalryKey } from '../voice/phrases';

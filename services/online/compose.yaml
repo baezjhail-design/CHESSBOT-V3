@@ -1,0 +1,13 @@
+services:
+  online:
+    build: .
+    restart: unless-stopped
+    environment:
+      SECRET: ${ONLINE_SECRET:?define ONLINE_SECRET (32+ caracteres al azar)}
+      TRUST_PROXY: "1"
+    volumes:
+      - online-data:/data
+    ports:
+      - "127.0.0.1:8090:8090"
+volumes:
+  online-data:

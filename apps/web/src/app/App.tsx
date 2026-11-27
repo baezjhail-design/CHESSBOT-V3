@@ -1,14 +1,18 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PieceDefs } from '../features/board/pieces';
 import { NewGameScreen } from '../features/game/NewGameScreen';
-import { GameScreen } from '../features/game/GameScreen';
-import { DiagnosticsScreen } from '../features/diagnostics/DiagnosticsScreen';
-import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { useGame } from '../state/game-store';
 import { usePrefs } from '../state/prefs-store';
+import { piperReady, usePiperStatus } from '../services/voice/piper';
+import { sttReady, useSttStatus } from '../services/voice/stt';
 import { applyLook } from '../styles/apply-look';
 import { AppShell } from './AppShell';
+
+// Cada pantalla se descarga al visitarla. El navegador de una Raspberry compila menos JavaScript al arrancar.
+const GameScreen = lazy(() => import('../features/game/GameScreen').then((m) => ({ default: m.GameScreen })));
+const DiagnosticsScreen = lazy(() => import('../features/diagnostics/DiagnosticsScreen').then((m) => ({ default: m.DiagnosticsScreen })));
+const SettingsScreen = lazy(() => import('../features/settings/SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
 
 export function App() {
   const source = usePrefs((s) => s.source);
@@ -24,6 +28,19 @@ export function App() {
 
   // Cada vez que cambia el origen de datos (robot real / simulador) se reconecta desde cero.
   useEffect(() => boot(source), [boot, source]);
+
+  // La primera vez, Piper y Vosk se descargan en segundo plano y pueden estar listos minutos
+  // después de abrir la ventana. Sin este sondeo, el verdict negativo quedaba cacheado y el
+  // usuario tenía que recargar para que apareciera el micrófono o la voz de los maestros.
+  useEffect(() => {
+    const revisar = () => {
+      if (usePiperStatus.getState().state !== 'ready') void piperReady();
+      if (useSttStatus.getState().state !== 'ready') void sttReady();
+    };
+    revisar();
+    const timer = window.setInterval(revisar, 8000);
+    return () => window.clearInterval(timer);
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.board = boardTheme;
   }, [boardTheme]);
@@ -38,13 +55,15 @@ export function App() {
     <HashRouter>
       <PieceDefs />
       <AppShell>
-        <Routes>
-          <Route path="/" element={<NewGameScreen />} />
-          <Route path="/partida" element={<GameScreen />} />
-          <Route path="/diagnostico" element={<DiagnosticsScreen />} />
-          <Route path="/ajustes" element={<SettingsScreen />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/" element={<NewGameScreen />} />
+            <Route path="/partida" element={<GameScreen />} />
+            <Route path="/diagnostico" element={<DiagnosticsScreen />} />
+            <Route path="/ajustes" element={<SettingsScreen />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </AppShell>
     </HashRouter>
   );

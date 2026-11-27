@@ -5,6 +5,7 @@ import { MasterCrest } from '../../components/MasterCrest';
 import { useGame } from '../../state/game-store';
 import { usePrefs } from '../../state/prefs-store';
 import type { GameMode, NewGameRequest } from '../../types/game';
+import { OnlinePanel } from './OnlinePanel';
 import { Showcase } from './Showcase';
 import './lobby.css';
 
@@ -12,6 +13,7 @@ const MODES: Array<{ value: GameMode; label: string }> = [
   { value: 'human-vs-robot', label: 'Contra robot' },
   { value: 'two-humans', label: 'Dos personas' },
   { value: 'robot-demo', label: 'Robot vs robot' },
+  { value: 'online', label: 'Online' },
 ];
 
 const TIMES = [
@@ -37,6 +39,7 @@ export function NewGameScreen() {
   const snapshot = useGame((s) => s.snapshot);
   const pending = useGame((s) => s.pending);
   const createGame = useGame((s) => s.createGame);
+  const source = usePrefs((s) => s.source);
   const setup = usePrefs((s) => s.setup);
   const setSetup = usePrefs((s) => s.setSetup);
   const [confirming, setConfirming] = useState(false);
@@ -47,7 +50,8 @@ export function NewGameScreen() {
   const level = useMemo(() => catalog?.difficulties.find((d) => d.elo === elo) ?? catalog?.difficulties[0] ?? null, [catalog, elo]);
   const timeValue = TIMES.find((t) => t.minutes === setup.minutes && t.inc === setup.incrementSeconds)?.value ?? '10';
 
-  const hasRobot = setup.mode !== 'two-humans';
+  const isOnline = setup.mode === 'online';
+  const hasRobot = setup.mode === 'human-vs-robot' || setup.mode === 'robot-demo';
   const hasHuman = setup.mode !== 'robot-demo';
   const gameInProgress = snapshot !== null && snapshot.phase !== 'IDLE' && snapshot.phase !== 'GAME_OVER';
   const ready = connection === 'online' && catalog !== null && master !== null && level !== null;
@@ -58,10 +62,15 @@ export function NewGameScreen() {
       mode: setup.mode,
       humanColor: setup.humanColor,
       masterId: master.id,
+      // En Robot vs robot el segundo maestro elige las negras. `null` significa que el
+      // maestro juega contra sí mismo y activa los chistes de espejo.
+      rivalMasterId: setup.mode === 'robot-demo' ? setup.rivalMasterId : null,
       elo: level.elo,
       minutes: setup.minutes,
       incrementSeconds: setup.incrementSeconds,
-      commentary: setup.commentary && setup.mode === 'human-vs-robot',
+      // Antes los comentarios estaban prohibidos en Robot vs robot. Ahora son justo lo mejor
+      // del modo: dos personajes que se presentan, se pinchan y se despiden por turnos.
+      commentary: setup.commentary && (setup.mode === 'human-vs-robot' || setup.mode === 'robot-demo'),
     };
     setConfirming(false);
     if (await createGame(request)) navigate('/partida');
@@ -84,9 +93,10 @@ export function NewGameScreen() {
 
           <div className="cb-field">
             <span className="cb-field__label" id="f-mode">Modo</span>
-            <Segmented label="Modo" value={setup.mode} options={MODES} onChange={(mode) => setSetup({ mode })} />
+            <Segmented label="Modo" value={setup.mode} options={source === 'real' ? MODES : MODES.filter((m) => m.value !== 'online')} onChange={(mode) => setSetup({ mode })} />
           </div>
 
+          {isOnline ? <OnlinePanel /> : <>
           {hasHuman && (
             <div className="cb-field">
               <span className="cb-field__label" id="f-color">Juegas con</span>
@@ -123,7 +133,44 @@ export function NewGameScreen() {
                   </button>
                 ))}
               </div>
-              <p className="cb-field__note"><strong>{master.name}.</strong> {master.style}</p>
+              <p className="cb-field__note"><strong>{master.name}.</strong> {master.style} {master.bio ? <span>{master.bio}</span> : null} {master.catchphrase ? <em> «{master.catchphrase}»</em> : null}</p>
+            </div>
+          )}
+
+          {setup.mode === 'robot-demo' && catalog && master && (
+            <div className="cb-field">
+              <span className="cb-field__label" id="f-rival">Rival de las negras</span>
+              <div className="cb-masters" role="radiogroup" aria-labelledby="f-rival">
+                <button
+                  key="self"
+                  type="button"
+                  role="radio"
+                  aria-checked={setup.rivalMasterId === null}
+                  className="cb-master"
+                  onClick={() => setSetup({ rivalMasterId: null })}
+                >
+                  <MasterCrest hue={master.hue} emblem={master.emblem} size={52} />
+                  <span>Él mismo</span>
+                </button>
+                {catalog.masters.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={setup.rivalMasterId === m.id}
+                    className="cb-master"
+                    onClick={() => setSetup({ rivalMasterId: m.id })}
+                  >
+                    <MasterCrest hue={m.hue} emblem={m.emblem} size={52} />
+                    <span>{m.name}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="cb-field__note">
+                {setup.rivalMasterId === null
+                  ? 'Dos versiones del mismo maestro: se conocen todos los trucos y aun así se los hacen.'
+                  : `Cada pareja tiene sus propias bromas. ${master.name} contra ${catalog.masters.find((m) => m.id === setup.rivalMasterId)?.name ?? 'el rival'} no se parece a ningún otro cruce.`}
+              </p>
             </div>
           )}
 
@@ -154,9 +201,9 @@ export function NewGameScreen() {
             />
           </div>
 
-          {setup.mode === 'human-vs-robot' && (
+          {(setup.mode === 'human-vs-robot' || setup.mode === 'robot-demo') && (
             <Switch checked={setup.commentary} onChange={(commentary) => setSetup({ commentary })}>
-              El maestro comenta la partida
+              {setup.mode === 'robot-demo' ? 'Los maestros comentan y se pican' : 'El maestro comenta la partida'}
             </Switch>
           )}
 
@@ -169,6 +216,7 @@ export function NewGameScreen() {
               <button type="button" className="cb-link" onClick={() => navigate('/partida')}>Volver a la partida en curso</button>
             )}
           </div>
+          </>}
         </section>
       </div>
 

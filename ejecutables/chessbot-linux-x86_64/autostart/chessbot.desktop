@@ -1,0 +1,8 @@
+# Copiar a ~/.config/autostart/ y ajustar la ruta. Arranca ChessBot al iniciar sesión (kiosco).
+[Desktop Entry]
+Type=Application
+Name=ChessBot
+Exec=/home/pi/chessbot-linux-aarch64/chessbot --hide-cursor
+Path=/home/pi/chessbot-linux-aarch64
+Terminal=false
+X-GNOME-Autostart-enabled=true

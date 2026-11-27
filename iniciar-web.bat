@@ -26,6 +26,22 @@ if not exist node_modules (
   )
 )
 
+rem ── Voces de los maestros (Piper) y ordenes por voz (Vosk) ──────────────────
+rem Se lanza en segundo plano: la descarga de la primera apertura no debe bloquear
+rem la interfaz. El gestor recuerda lo instalado con un marcador, asi que en las
+rem siguientes aperturas no vuelve a descargar nada ni a usar la red.
+set "VOICE_PY="
+where py >nul 2>nul
+if not errorlevel 1 set "VOICE_PY=py -3"
+if not defined VOICE_PY (
+  where python >nul 2>nul
+  if not errorlevel 1 set "VOICE_PY=python"
+)
+if defined VOICE_PY (
+  set "CHESSBOT_VOICE_DIR=%~dp0scripts"
+  start "ChessBot voces" /MIN %VOICE_PY% "%~dp0scripts\voice\instalar-voces.py" --serve --quiet
+)
+
 echo.
 echo  Abriendo ChessBot en http://localhost:5173  ^(Ctrl+C para detener^)
 echo.

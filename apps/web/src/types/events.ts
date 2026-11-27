@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { gameSnapshotSchema, squareSchema } from './game';
+import { colorSchema, gameSnapshotSchema, squareSchema } from './game';
 
 /** Posición en unidades de casilla: (0,0) es la esquina de a8, (8,8) la de h1. Puede ser fraccionaria. */
 export const pointSchema = z.tuple([z.number(), z.number()]);
@@ -47,9 +47,12 @@ export type SensorObservation = z.infer<typeof sensorObservationSchema>;
 
 export const commentarySchema = z.object({
   id: z.string(),
+  /** Maestro que habla: en Robot vs robot cambia entre jugadas. */
   masterId: z.string(),
   text: z.string(),
   at: z.number(),
+  /** Color de quien habla. `null` en partidas de una sola voz. */
+  color: colorSchema.nullable().default(null),
 });
 export type Commentary = z.infer<typeof commentarySchema>;
 

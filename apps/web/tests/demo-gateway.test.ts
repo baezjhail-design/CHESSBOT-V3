@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DemoGateway } from '../src/services/demo/demo-gateway';
 import type { ServerMessage } from '../src/types/events';
 import type { GameSnapshot, NewGameRequest } from '../src/types/game';
+import { MASTER_LINES } from '../src/services/voice/phrases';
 
 const request: NewGameRequest = { mode: 'human-vs-robot', humanColor: 'w', masterId: 'capablanca', elo: 800, minutes: null, incrementSeconds: 0, commentary: false };
 
@@ -66,6 +67,51 @@ describe('simulador', () => {
     await t.gateway.resign();
     const end = await t.until((s) => s.phase === 'GAME_OVER');
     expect(end.result).toEqual({ winner: 'b', reason: 'resignation' });
+    t.stop();
+  });
+
+  it('Robot vs robot: los dos maestros se presentan, hablan por turnos y no repiten frase', async () => {
+    const t = start();
+    await t.gateway.createGame({ ...request, mode: 'robot-demo', masterId: 'tal', rivalMasterId: 'menchik', commentary: true });
+    const t0 = Date.now();
+    while (Date.now() - t0 < 12000) {
+      const dichos = t.messages.filter((m) => m.type === 'game.commentary');
+      if (dichos.length >= 4) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    const dichos = t.messages.filter((m): m is Extract<ServerMessage, { type: 'game.commentary' }> => m.type === 'game.commentary');
+    expect(dichos.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(dichos.map((m) => m.data.text)).size).toBe(dichos.length);
+    expect(new Set(dichos.map((m) => m.data.masterId))).toEqual(new Set(['tal', 'menchik']));
+    expect(new Set(dichos.map((m) => m.data.color))).toEqual(new Set(['w', 'b']));
+    t.stop();
+  }, 20000);
+
+  it('un maestro contra sí mismo cuenta chistes de espejo con las dos voces', async () => {
+    const t = start();
+    await t.gateway.createGame({ ...request, mode: 'robot-demo', masterId: 'capablanca', rivalMasterId: null, commentary: true });
+    const intro = t.messages.filter((m): m is Extract<ServerMessage, { type: 'game.commentary' }> => m.type === 'game.commentary').slice(0, 2);
+    expect(intro).toHaveLength(2);
+    expect(MASTER_LINES['capablanca']!.duel.mirror).toContain(intro[0]!.data.text);
+    expect(MASTER_LINES['capablanca']!.duel.mirror).toContain(intro[1]!.data.text);
+    expect(intro[0]!.data.text).not.toBe(intro[1]!.data.text);
+    expect(intro[0]!.data.masterId).toBe(intro[1]!.data.masterId);
+    t.stop();
+  });
+
+  it('los remates de un duelo no se repiten de una partida a otra', async () => {
+    const t = start();
+    const remates: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      t.messages.length = 0;
+      await t.gateway.createGame({ ...request, mode: 'robot-demo', masterId: 'fischer', rivalMasterId: 'polgar', commentary: true });
+      await t.gateway.resign();
+      await t.until((s) => s.phase === 'GAME_OVER');
+      const cierre = t.messages.filter((m): m is Extract<ServerMessage, { type: 'game.commentary' }> => m.type === 'game.commentary').slice(-2);
+      expect(cierre).toHaveLength(2);
+      remates.push(...cierre.map((m) => m.data.text));
+    }
+    expect(new Set(remates).size).toBe(4);
     t.stop();
   });
 

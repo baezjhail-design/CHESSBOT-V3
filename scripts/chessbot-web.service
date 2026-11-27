@@ -1,0 +1,23 @@
+# Servicio de systemd para la pantalla web de ChessBot en una Raspberry Pi.
+# Instalar:
+#   sudo cp scripts/chessbot-web.service /etc/systemd/system/
+#   (editar User y WorkingDirectory si hace falta)
+#   sudo systemctl daemon-reload && sudo systemctl enable --now chessbot-web
+[Unit]
+Description=ChessBot - pantalla web
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/CHESSBOT-V3
+Environment=VITE_API_URL=http://localhost:3000
+ExecStart=/home/pi/CHESSBOT-V3/iniciar-web.sh --produccion
+Restart=on-failure
+RestartSec=3
+# La interfaz compilada necesita muy poco; esto evita que un fallo se coma la memoria del robot.
+MemoryMax=400M
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

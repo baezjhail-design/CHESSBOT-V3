@@ -39,6 +39,8 @@ export interface SetupChoice {
   mode: GameMode;
   humanColor: 'w' | 'b' | 'random';
   masterId: string | null;
+  /** Segundo maestro en Robot vs robot. `null` = el mismo maestro contra sí mismo. */
+  rivalMasterId: string | null;
   elo: number | null;
   minutes: number | null;
   incrementSeconds: number;
@@ -57,6 +59,8 @@ interface PrefsState {
   source: Source;
   sound: boolean;
   voice: boolean;
+  /** Órdenes por voz con el micrófono (necesita el servicio scripts/stt). */
+  voiceInput: boolean;
   showHints: boolean;
   showSensors: boolean;
   setup: SetupChoice;
@@ -66,7 +70,7 @@ interface PrefsState {
 }
 
 export const LOOK_DEFAULTS = {
-  boardTheme: 'cobalto' as BoardTheme,
+  boardTheme: 'celadon' as BoardTheme,
   accent: 'cobre' as Accent,
   customAccent: '#f0a04b',
   uiTheme: 'medianoche' as UiTheme,
@@ -78,20 +82,33 @@ export const LOOK_DEFAULTS = {
 
 const hasApi = Boolean(import.meta.env.VITE_API_URL);
 
+/**
+ * La aplicación de escritorio (launcher/) indica al arrancar si hay un robot real detrás (`real`) o no (`demo`),
+ * porque el mismo build de la interfaz sirve en ambos casos. Manda sobre lo guardado: así un kiosco con el robot
+ * conectado nunca se queda en el simulador por una preferencia vieja.
+ */
+const injected = (globalThis as { __CHESSBOT_SOURCE__?: unknown }).__CHESSBOT_SOURCE__;
+const forcedSource: Source | null = injected === 'real' || injected === 'demo' ? injected : null;
+
 export const usePrefs = create<PrefsState>()(
   persist(
     (set) => ({
       ...LOOK_DEFAULTS,
-      source: hasApi ? 'real' : 'demo',
+      source: forcedSource ?? (hasApi ? 'real' : 'demo'),
       sound: true,
       voice: false,
+      voiceInput: true,
       showHints: true,
       showSensors: false,
-      setup: { mode: 'human-vs-robot', humanColor: 'w', masterId: null, elo: null, minutes: 10, incrementSeconds: 0, commentary: true },
+      setup: { mode: 'human-vs-robot', humanColor: 'w', masterId: null, rivalMasterId: null, elo: null, minutes: 10, incrementSeconds: 0, commentary: true },
       set: (patch) => set(patch),
       resetLook: () => set({ ...LOOK_DEFAULTS }),
       setSetup: (patch) => set((s) => ({ setup: { ...s.setup, ...patch } })),
     }),
-    { name: 'chessbot.prefs.v1', storage: createJSONStorage(() => safeStorage) },
+    {
+      name: 'chessbot.prefs.v1',
+      storage: createJSONStorage(() => safeStorage),
+      merge: (persisted, current) => ({ ...current, ...(persisted as Partial<PrefsState>), ...(forcedSource ? { source: forcedSource } : null) }),
+    },
   ),
 );

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ChessBot (prueba sin robot)
+Comment=Simulador interno: no se conecta al robot
+Exec=chessbot-devtest
+Path=.
+Icon=chessbot
+Terminal=false
+Categories=Game;BoardGame;

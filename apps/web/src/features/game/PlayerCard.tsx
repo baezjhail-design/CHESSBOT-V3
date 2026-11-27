@@ -1,16 +1,19 @@
+import { memo } from 'react';
 import { MasterCrest } from '../../components/MasterCrest';
 import type { Color, PieceType } from '../../types/game';
-import { formatClock } from '../../hooks/useClock';
+import { formatClock, useLiveClock } from '../../hooks/useClock';
 
 interface Props {
   name: string;
   subtitle: string;
   color: Color;
-  crest: { hue: number; emblem: PieceType };
+  /** Escudo: color, pieza y, si es un maestro, su id (para su icono y su voz). */
+  crestHue: number;
+  crestEmblem: PieceType;
+  masterId?: string | null;
   captured: PieceType[];
   /** Ventaja de material de este jugador (puede ser 0 o negativa). */
   advantage: number;
-  ms: number | null;
   active: boolean;
   /** Si hay reloj en la partida. */
   hasClock: boolean;
@@ -24,12 +27,22 @@ function Mini({ type, color }: { type: PieceType; color: Color }) {
   );
 }
 
-export function PlayerCard({ name, subtitle, color, crest, captured, advantage, ms, active, hasClock }: Props) {
+/** El reloj se suscribe solo: su avance no repinta el resto de la tarjeta ni la pantalla. */
+function LiveClock({ color, name, active }: { color: Color; name: string; active: boolean }) {
+  const ms = useLiveClock(color);
   const low = ms !== null && ms < 30_000;
+  return (
+    <div className={`cb-clock${active ? ' is-active' : ''}${low ? ' is-low' : ''}`} role="timer" aria-label={`Tiempo de ${name}`}>
+      {formatClock(ms)}
+    </div>
+  );
+}
+
+export const PlayerCard = memo(function PlayerCard({ name, subtitle, color, crestHue, crestEmblem, masterId, captured, advantage, active, hasClock }: Props) {
   const taken: Color = color === 'w' ? 'b' : 'w';
   return (
     <div className={`cb-player${active ? ' is-active' : ''}`}>
-      <MasterCrest hue={crest.hue} emblem={crest.emblem} size={46} />
+      <MasterCrest hue={crestHue} emblem={crestEmblem} size={46} masterId={masterId} />
       <div className="cb-player__who">
         <span className="cb-player__name">{name}</span>
         <span className="cb-player__sub">{subtitle}</span>
@@ -40,11 +53,7 @@ export function PlayerCard({ name, subtitle, color, crest, captured, advantage, 
         ))}
         {advantage > 0 && <span className="cb-player__adv">+{advantage}</span>}
       </div>
-      {hasClock && (
-        <div className={`cb-clock${active ? ' is-active' : ''}${low ? ' is-low' : ''}`} role="timer" aria-label={`Tiempo de ${name}`}>
-          {formatClock(ms)}
-        </div>
-      )}
+      {hasClock && <LiveClock color={color} name={name} active={active} />}
     </div>
   );
-}
+});

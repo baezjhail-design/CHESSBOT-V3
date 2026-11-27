@@ -1,21 +1,34 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Board } from '../board/Board';
 import { alleyPath, pathLength, pointAlong, squareCenter } from '../../services/demo/alley-path';
-import { SHOWCASE_START, buildShowcase } from '../../services/demo/showcase';
+import type { ShowcaseFrame } from '../../services/demo/showcase';
 import type { MotionEvent } from '../../types/events';
 import type { Square } from '../../types/game';
 
+// Posición inicial escrita aquí: importarla de showcase.ts arrastraría chess.js al paquete principal.
+const SHOWCASE_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const SPEED = 4.2; // casillas por segundo: más pausado que el robot real para que se aprecie el imán
 const REST_MS = 520;
 
 /** Portada: una partida histórica que se juega sola, con el imán recorriendo los pasillos bajo el tablero. */
 export function Showcase() {
-  const frames = useMemo(buildShowcase, []);
+  // chess.js (la parte más pesada del paquete) se descarga después de pintar la portada: el tablero aparece al instante.
+  const [frames, setFrames] = useState<ShowcaseFrame[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void import('../../services/demo/showcase').then((m) => {
+      if (alive) setFrames(m.buildShowcase());
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [index, setIndex] = useState(-1); // -1 = posición inicial
   const [motion, setMotion] = useState<MotionEvent | null>(null);
-  const fen = index < 0 ? SHOWCASE_START : frames[index]!.fen;
+  const fen = index < 0 || !frames[index] ? SHOWCASE_START : frames[index]!.fen;
 
   useEffect(() => {
+    if (frames.length === 0) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -46,9 +59,16 @@ export function Showcase() {
       const start = performance.now();
       const durations = legs.map((l) => Math.max(260, (pathLength(l.points) / SPEED) * 1000));
       const total = durations[0]! + durations[1]!;
+      let lastPaint = 0;
       const tick = (now: number) => {
         if (cancelled) return;
         const elapsed = now - start;
+        // 30 imágenes por segundo bastan para un punto que se desliza y ahorran la mitad de trabajo en equipos modestos.
+        if (elapsed < total && now - lastPaint < 32) {
+          raf = requestAnimationFrame(tick);
+          return;
+        }
+        lastPaint = now;
         if (elapsed >= total) {
           setIndex(i);
           setMotion(null);
@@ -82,7 +102,7 @@ export function Showcase() {
     };
   }, [frames]);
 
-  const lastMove: { from: Square; to: Square } | null = index >= 0 ? { from: frames[index]!.from, to: frames[index]!.to } : null;
+  const lastMove: { from: Square; to: Square } | null = index >= 0 && frames[index] ? { from: frames[index]!.from, to: frames[index]!.to } : null;
 
   return (
     <figure className="cb-showcase">

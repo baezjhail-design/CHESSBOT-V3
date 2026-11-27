@@ -5,6 +5,12 @@ export const masterSchema = z.object({
   name: z.string(),
   /** Frase corta que describe cómo juega. */
   style: z.string(),
+  /** Presentación del personaje. Opcional: un catálogo antiguo sigue siendo válido. */
+  bio: z.string().optional(),
+  /** Latiguillo que se muestra en su ficha. Opcional por la misma razón. */
+  catchphrase: z.string().optional(),
+  /** Género del personaje: la ficha y el avatar lo usan para el trato y el dibujo. Opcional en catálogos antiguos. */
+  gender: z.enum(['hombre', 'mujer']).optional(),
   /** Matiz 0-359 para el escudo del maestro. */
   hue: z.number().min(0).max(359),
   /** Pieza que lo representa. */

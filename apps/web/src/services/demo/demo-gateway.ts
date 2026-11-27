@@ -5,15 +5,37 @@ import type { GameGateway, GatewayHandlers } from '../gateway';
 import type { Catalog } from '../../types/catalog';
 import type { Color, GameResult, GameSnapshot, MoveRecord, MoveRequest, NewGameRequest, PieceType, Square } from '../../types/game';
 import type { DeviceStatus, Point, ServerMessage } from '../../types/events';
-import { DEMO_CATALOG, DEMO_COMMENTS } from './catalog';
+import { DEMO_CATALOG, RIVALRIES, fillNames, linesFor, rivalryKey } from './catalog';
 import { chooseMove } from './engine';
 import { alleyPath, pathLength, pointAlong, squareCenter } from './alley-path';
+import { phraseBag } from '../voice/pick';
 
 const HOME: Point = [0, 8];
 const SPEED = 5; // casillas por segundo
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const other = (c: Color): Color => (c === 'w' ? 'b' : 'w');
 const pick = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)]!;
+
+// ── Personalidad de los maestros en el simulador ────────────────────────────────
+// El gateway hace de núcleo, API y robot a la vez, pero los textos no se inventan aquí:
+// salen del mismo catálogo que usa la API real y de la misma bolsa sin repetición. Así el
+// modo demostración y el modo real cuentan los mismos chistes, en el mismo orden lógico.
+
+/** Nombre legible de un maestro; si la API añade uno nuevo se cae al id con mayúscula. */
+const nameOf = (id: string): string =>
+  DEMO_CATALOG.masters.find((m) => m.id === id)?.name ?? id.charAt(0).toUpperCase() + id.slice(1);
+
+/** Quién juega cada color en un duelo. `null` en rivalMasterId significa «contra sí mismo». */
+function duelPair(request: NewGameRequest): { white: string; black: string; self: boolean; key: string } {
+  const white = request.masterId;
+  const black = request.rivalMasterId ?? white;
+  return { white, black, self: white === black, key: rivalryKey(white, black) };
+}
+
+/** Saca una frase del bombo del maestro y le pone los nombres reales de los rivales. */
+function say(key: string, pool: string[], rival: string, self: string): string {
+  return fillNames(phraseBag.pick(key, pool), { rival, self });
+}
 
 export class DemoGateway implements GameGateway {
   readonly kind = 'demo' as const;
@@ -38,6 +60,8 @@ export class DemoGateway implements GameGateway {
   private running: Color | null = null;
   private clockAt = Date.now();
   private timers: ReturnType<typeof setInterval>[] = [];
+  /** Los dos mensajes de un duelo llegan juntos: el contador evita que compartan id. */
+  private commentSeq = 0;
 
   // ── Conexión ────────────────────────────────────────────────────────────────
   connect(handlers: GatewayHandlers): () => void {
@@ -97,6 +121,24 @@ export class DemoGateway implements GameGateway {
     this.clockAt = Date.now();
     this.phase = 'READY';
     this.emitSnapshot();
+    // En Robot vs robot los dos maestros se presentan antes de mover nada. Si el rival es el
+    // mismo maestro, salen los chistes de espejo; si son dos, una broma escrita para esa pareja
+    // y la respuesta del otro. Los dos mensajes conviven en commentaryFeed (ver game-store).
+    if (request.commentary && request.mode === 'robot-demo') {
+      const pair = duelPair(request);
+      const rivalry = RIVALRIES[pair.key];
+      const white = linesFor(pair.white);
+      const black = linesFor(pair.black);
+      const first = pair.self
+        ? say(`mirror:${pair.white}`, white.duel.mirror, nameOf(pair.black), nameOf(pair.white))
+        : rivalry?.length
+          ? phraseBag.pick(`rivalry:${pair.key}`, rivalry)
+          : say(`duel:open:${pair.white}`, white.duel.opening, nameOf(pair.black), nameOf(pair.white));
+      const secondPool = pair.self ? black.duel.mirror : black.duel.opening;
+      const second = say(pair.self ? `mirror:${pair.black}` : `duel:open:${pair.black}`, secondPool, nameOf(pair.white), nameOf(pair.black));
+      this.emitComment(pair.white, 'w', first);
+      this.emitComment(pair.black, 'b', second);
+    }
     await sleep(500);
     if (gen !== this.generation) return;
     this.startClock('w');
@@ -298,23 +340,64 @@ export class DemoGateway implements GameGateway {
     this.phase = 'GAME_OVER';
     this.emitSnapshot();
     const request = this.request;
-    if (request?.commentary && request.mode === 'human-vs-robot') {
-      const lines = DEMO_COMMENTS[request.masterId] ?? DEMO_COMMENTS['capablanca']!;
+    if (!request?.commentary) return true;
+    if (request.mode === 'robot-demo') {
+      // Cierre de duelo: habla quien gana y el otro contesta. En tablas, los dos se reparten
+      // la resignación. Antes había una sola frase fija por resultado para todos los modos.
+      const pair = duelPair(request);
+      const draw = result.winner === 'draw';
+      const whiteWon = result.winner === 'w';
+      const winnerId = whiteWon ? pair.white : pair.black;
+      const loserId = whiteWon ? pair.black : pair.white;
+      const winnerLines = linesFor(winnerId).duel;
+      const loserLines = linesFor(loserId).duel;
+      const winText = say(`duel:win:${winnerId}`, draw ? winnerLines.draw : winnerLines.win, nameOf(loserId), nameOf(winnerId));
+      const loseText = say(`duel:lose:${loserId}`, draw ? loserLines.draw : loserLines.lose, nameOf(winnerId), nameOf(loserId));
+      this.emitComment(winnerId, draw ? 'w' : whiteWon ? 'w' : 'b', winText);
+      this.emitComment(loserId, draw ? 'b' : whiteWon ? 'b' : 'w', loseText);
+    } else if (request.mode === 'human-vs-robot') {
+      const lines = linesFor(request.masterId);
       const robot = other(this.humanColor ?? 'w');
-      const text = result.winner === 'draw' ? lines.draw : result.winner === robot ? lines.win : lines.lose;
-      this.send({ type: 'game.commentary', data: { id: `c-${Date.now()}`, masterId: request.masterId, text, at: Date.now() } });
+      const outcome = result.winner === 'draw' ? 'draw' : result.winner === robot ? 'win' : 'lose';
+      this.emitComment(request.masterId, null, phraseBag.pick(`end:${request.masterId}:${outcome}`, lines[outcome]));
     }
     return true;
   }
 
   private speak(move: Move, request: NewGameRequest): void {
-    if (!request.commentary || request.mode !== 'human-vs-robot') return;
-    const lines = DEMO_COMMENTS[request.masterId] ?? DEMO_COMMENTS['capablanca']!;
-    let text: string | null = null;
-    if (this.game.isCheck()) text = pick(lines.check);
-    else if (move.captured) text = pick(lines.capture);
-    else if (this.game.history().length < 12 && Math.random() < 0.55) text = pick(lines.open);
-    if (text) this.send({ type: 'game.commentary', data: { id: `c-${Date.now()}`, masterId: request.masterId, text, at: Date.now() } });
+    if (!request.commentary) return;
+    const duel = request.mode === 'robot-demo';
+    if (!duel && request.mode !== 'human-vs-robot') return;
+    const robot = other(this.humanColor ?? 'w');
+    if (!duel && move.color !== robot) return;
+    const pair = duelPair(request);
+    // En un duelo cada color tiene su propia voz; en partidas normales solo habla el robot.
+    const speaker = duel ? (move.color === 'w' ? pair.white : pair.black) : request.masterId;
+    const rivalId = duel ? (move.color === 'w' ? pair.black : pair.white) : request.masterId;
+    const lines = linesFor(speaker);
+    let pool = lines.open;
+    let key = `${speaker}:open`;
+    if (this.game.isCheck()) { pool = lines.check; key = `${speaker}:check`; }
+    else if (move.captured) { pool = lines.capture; key = `${speaker}:capture`; }
+    else if (this.game.history().length >= 12 || Math.random() < 0.35) { pool = lines.joke; key = `${speaker}:joke`; }
+
+    let text: string;
+    if (duel && Math.random() < 0.4) {
+      // Pique entre maestros, chiste de espejo o broma escrita para esa pareja concreta.
+      const rivalry = RIVALRIES[pair.key];
+      const banter = pair.self ? lines.duel.mirror : rivalry?.length ? rivalry : lines.duel.barb;
+      const banterKey = pair.self ? `mirror:${speaker}` : rivalry?.length ? `rivalry:${pair.key}` : `banter:${pair.key}:${speaker}`;
+      text = say(banterKey, banter, nameOf(rivalId), nameOf(speaker));
+    } else {
+      text = phraseBag.pick(key, pool);
+    }
+    this.emitComment(speaker, duel ? move.color : null, text);
+  }
+
+  /** Un mensaje de comentario con id propio: dos voces seguidas no deben compartir identificador. */
+  private emitComment(masterId: string, color: Color | null, text: string): void {
+    this.commentSeq += 1;
+    this.send({ type: 'game.commentary', data: { id: `c-${Date.now()}-${this.commentSeq}`, masterId, text, color, at: Date.now() } });
   }
 
   // ── Reloj ───────────────────────────────────────────────────────────────────

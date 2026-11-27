@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { Color, PieceType } from '../../types/game';
 
 // Juego de piezas original de ChessBot. Todas comparten una base con un anillo de cobre: el imán
@@ -81,7 +82,7 @@ interface PieceProps {
 }
 
 /** Pieza dibujada en coordenadas de tablero. Se anima con la transición CSS de `transform`. */
-export function PieceGlyph({ color, type, x, y, size, className }: PieceProps) {
+export const PieceGlyph = memo(function PieceGlyph({ color, type, x, y, size, className }: PieceProps) {
   return (
     <use
       href={`#cb-piece-${type}`}
@@ -91,4 +92,4 @@ export function PieceGlyph({ color, type, x, y, size, className }: PieceProps) {
       style={{ transform: `translate(${x}px, ${y}px)` }}
     />
   );
-}
+});

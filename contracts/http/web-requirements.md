@@ -43,3 +43,11 @@ Puntos que importan:
 ## CORS
 
 Si `VITE_API_URL` apunta a otro origen (como en `compose.yaml`), la API debe permitir ese origen.
+
+## Para Stockfish y backend lento
+
+- Entre `VALIDATING_HUMAN_MOVE` y el snapshot siguiente puede pasar tiempo (motor pensando). La API debe **publicar `THINKING` en cuanto empiece** y responder rápido al `POST /game/move`: la UI tolera hasta 20 s, pero un `ok` inmediato es mejor.
+- `POST /game/move` debe ser **seguro ante duplicados** (la UI no reintenta, pero un usuario puede volver a pulsar). Una jugada repetida debe responder `INVALID_MOVE`, no aplicarse dos veces.
+- `GET /api/v1/game` debe ser barato y siempre actual: la UI lo usa como vigilante si se pierde un evento.
+- Los `motion.progress` pueden enviarse a la frecuencia que convenga (la UI los agrupa por fotograma); 10-20 por segundo bastan.
+- `game.commentary` lleva solo `masterId` y `text`; la UI decide el tono de voz según lo ocurrido en la partida.

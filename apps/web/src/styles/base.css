@@ -1,8 +1,15 @@
 *, *::before, *::after { box-sizing: border-box; }
+/* Altura real visible (en móviles la barra del navegador cambia el 100vh) */
+:root { --vh100: 100vh; }
+@supports (height: 100dvh) { :root { --vh100: 100dvh; } }
 html { font-size: calc(16px * var(--ui-scale)); }
 html, body, #root { height: 100%; }
 body {
   margin: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;       /* sin retardo ni zoom por doble toque */
+  overscroll-behavior: none;        /* el gesto de arrastrar no «rebota» la página */
+  -webkit-touch-callout: none;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
@@ -20,3 +27,24 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Un dedo no selecciona texto de la interfaz (sí en campos de texto) */
+button, nav, .cb-board, .cb-clock, .cb-tabs { -webkit-user-select: none; user-select: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+
+/* Pantallas táctiles: objetivos de toque de al menos 48 px */
+@media (pointer: coarse) {
+  .cb-btn { min-height: 48px; }
+  .cb-btn--small { min-height: 44px; }
+  .cb-btn--big { min-height: 60px; }
+  .cb-seg__opt { min-height: 46px; }
+  .cb-input { height: 48px; }
+  .cb-tabs__tab { min-height: 52px; }
+  .cb-nav__link, .cb-nav__quit { min-height: 56px; }
+  .cb-link { padding: 10px 0; }
+  .cb-switch { min-height: 48px; }
+}
+
+/* Pantallas grandes (2K/4K): la interfaz crece en vez de quedarse pequeña */
+@media (min-width: 2200px) { html { font-size: calc(20px * var(--ui-scale)); } }
+@media (min-width: 3200px) { html { font-size: calc(28px * var(--ui-scale)); } }

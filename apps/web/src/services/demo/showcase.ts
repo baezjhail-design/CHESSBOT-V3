@@ -12,7 +12,7 @@ export interface ShowcaseFrame {
   check: boolean;
 }
 
-export const SHOWCASE_START = new Chess().fen();
+export const SHOWCASE_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 export function buildShowcase(): ShowcaseFrame[] {
   const game = new Chess();

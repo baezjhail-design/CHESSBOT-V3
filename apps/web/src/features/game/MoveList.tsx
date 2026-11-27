@@ -1,24 +1,28 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import type { MoveRecord } from '../../types/game';
 
-export function MoveList({ moves }: { moves: MoveRecord[] }) {
+export const MoveList = memo(function MoveList({ moves }: { moves: MoveRecord[] }) {
   const endRef = useRef<HTMLLIElement>(null);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'nearest' });
   }, [moves.length]);
 
+  const rows = useMemo(() => {
+    const out: Array<{ n: number; w?: MoveRecord; b?: MoveRecord; wi: number; bi: number }> = [];
+    moves.forEach((m, i) => {
+      if (m.color === 'w') out.push({ n: out.length + 1, w: m, wi: i, bi: -1 });
+      else if (out.length && !out[out.length - 1]!.b) {
+        out[out.length - 1]!.b = m;
+        out[out.length - 1]!.bi = i;
+      } else out.push({ n: out.length + 1, b: m, wi: -1, bi: i });
+    });
+    return out;
+  }, [moves]);
+
   if (moves.length === 0) {
     return <p className="cb-empty">Aún no hay jugadas. Las blancas abren la partida.</p>;
   }
 
-  const rows: Array<{ n: number; w?: MoveRecord; b?: MoveRecord; wi: number; bi: number }> = [];
-  moves.forEach((m, i) => {
-    if (m.color === 'w') rows.push({ n: rows.length + 1, w: m, wi: i, bi: -1 });
-    else if (rows.length && !rows[rows.length - 1]!.b) {
-      rows[rows.length - 1]!.b = m;
-      rows[rows.length - 1]!.bi = i;
-    } else rows.push({ n: rows.length + 1, b: m, wi: -1, bi: i });
-  });
   const last = moves.length - 1;
 
   return (
@@ -32,4 +36,4 @@ export function MoveList({ moves }: { moves: MoveRecord[] }) {
       ))}
     </ol>
   );
-}
+});

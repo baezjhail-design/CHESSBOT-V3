@@ -1,0 +1,35 @@
+# Compila el launcher de escritorio (launcher/) para Linux x86_64, Linux arm64 (Raspberry Pi) y Windows.
+name: launcher
+on:
+  workflow_dispatch:
+  push:
+    paths: ['launcher/**', '.github/workflows/launcher.yml']
+  pull_request:
+    paths: ['launcher/**']
+
+jobs:
+  linux:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Compilar y probar
+        run: launcher/build-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chessbot-${{ matrix.os }}
+          path: launcher/dist/linux-*/chessbot
+
+  windows:
+    runs-on: ubuntu-latest   # cross-compilación con mingw-w64
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y mingw-w64
+      - run: launcher/build-windows.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chessbot-windows-x64
+          path: launcher/dist/windows-x64/chessbot.exe

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ChessBot
+Comment=Tablero de ajedrez con robot (pantalla completa)
+Exec=chessbot
+Path=.
+Icon=chessbot
+Terminal=false
+Categories=Game;BoardGame;
+StartupNotify=false

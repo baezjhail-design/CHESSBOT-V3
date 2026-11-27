@@ -1,0 +1,43 @@
+{
+  "_nota": "Qué voz de Piper usa cada maestro. 'voz' es el modelo (.onnx en la carpeta de voces); 'speaker' solo cuenta en modelos multi-hablante (es_ES-sharvard-medium: 0 = M, 1 = F). Se buscó calidad: dos modelos 'high' a 22 kHz y se retiró es_ES-carlfm-x_low, que era 16 kHz y sonaba metálico. 'length' multiplica el ritmo; 'noise' y 'noiseW' son pequeños SESGOS que el servidor suma a la variación que manda la pantalla (Fischer más estable, Tal más movedizo). El carácter del personaje lo pone la pantalla frase por frase. Un maestro que no esté aquí recibe una voz instalada estable por hash de su id.",
+  "default": "es_MX-claude-high",
+  "masters": {
+    "capablanca": {
+      "voz": "es_MX-claude-high",
+      "gender": "hombre",
+      "length": 1.02,
+      "noise": 0.0,
+      "noiseW": 0.0
+    },
+    "tal": {
+      "voz": "es_ES-sharvard-medium",
+      "speaker": 0,
+      "gender": "hombre",
+      "length": 0.94,
+      "noise": 0.08,
+      "noiseW": 0.06
+    },
+    "menchik": {
+      "voz": "es_ES-sharvard-medium",
+      "speaker": 1,
+      "gender": "mujer",
+      "length": 1.1,
+      "noise": -0.08,
+      "noiseW": -0.06
+    },
+    "polgar": {
+      "voz": "es_AR-daniela-high",
+      "gender": "mujer",
+      "length": 0.95,
+      "noise": 0.05,
+      "noiseW": 0.04
+    },
+    "fischer": {
+      "voz": "es_ES-davefx-medium",
+      "gender": "hombre",
+      "length": 1.05,
+      "noise": -0.12,
+      "noiseW": -0.1
+    }
+  }
+}

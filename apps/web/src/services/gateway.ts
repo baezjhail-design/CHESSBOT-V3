@@ -4,7 +4,6 @@ import type { GameSnapshot, MoveRequest, NewGameRequest } from '../types/game';
 import type { ServerMessage } from '../types/events';
 import * as api from './api-client';
 import { RealtimeClient, type ConnectionState } from './realtime';
-import { DemoGateway } from './demo/demo-gateway';
 
 export interface GatewayHandlers {
   onState: (state: ConnectionState) => void;
@@ -65,6 +64,14 @@ export class RealGateway implements GameGateway {
   home = () => done(api.homeMotion());
 }
 
-export function createGateway(kind: 'real' | 'demo'): GameGateway {
-  return kind === 'demo' ? new DemoGateway() : new RealGateway();
+/**
+ * El simulador (y con él chess.js) solo se descarga cuando se usa. Con el robot real no se carga nunca:
+ * menos JavaScript que bajar, analizar y compilar en una Raspberry.
+ */
+export async function loadGateway(kind: 'real' | 'demo'): Promise<GameGateway> {
+  if (kind === 'demo') {
+    const { DemoGateway } = await import('./demo/demo-gateway');
+    return new DemoGateway();
+  }
+  return new RealGateway();
 }

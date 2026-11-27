@@ -16,6 +16,7 @@ const PATHS: Record<string, string> = {
   mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11.5a6 6 0 0 0 12 0M12 17.5V21',
   home: 'M4 11l8-7 8 7M6 10v10h12V10',
   close: 'M6 6l12 12M18 6L6 18',
+  power: 'M12 3v8M7.5 6.5a7 7 0 1 0 9 0',
   chevron: 'M9 6l6 6-6 6',
 };
 

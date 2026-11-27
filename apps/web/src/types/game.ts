@@ -42,7 +42,7 @@ export type MoveRecord = z.infer<typeof moveRecordSchema>;
 
 export const gameResultSchema = z.object({
   winner: z.union([colorSchema, z.literal('draw')]),
-  reason: z.enum(['checkmate', 'stalemate', 'timeout', 'resignation', 'insufficient', 'repetition', 'fifty-move', 'agreement']),
+  reason: z.enum(['checkmate', 'stalemate', 'timeout', 'resignation', 'insufficient', 'repetition', 'fifty-move', 'agreement', 'abandonment']),
 });
 export type GameResult = z.infer<typeof gameResultSchema>;
 
@@ -56,7 +56,7 @@ export const clocksSchema = z.object({
 });
 export type Clocks = z.infer<typeof clocksSchema>;
 
-export const gameModeSchema = z.enum(['human-vs-robot', 'two-humans', 'robot-demo']);
+export const gameModeSchema = z.enum(['human-vs-robot', 'two-humans', 'robot-demo', 'online']);
 export type GameMode = z.infer<typeof gameModeSchema>;
 
 export const gameSnapshotSchema = z.object({
@@ -72,6 +72,8 @@ export const gameSnapshotSchema = z.object({
   humanColor: colorSchema.nullable(),
   moves: z.array(moveRecordSchema),
   clocks: clocksSchema,
+  /** Rival remoto en el modo online. */
+  peer: z.object({ name: z.string() }).nullable().default(null),
   opponent: z.object({ masterId: z.string(), elo: z.number() }).nullable(),
   /** Destinos legales por casilla de origen, calculados por el núcleo (la UI no valida jugadas). */
   legalTargets: z.record(squareSchema, z.array(squareSchema)).default({}),
@@ -86,6 +88,8 @@ export const newGameRequestSchema = z.object({
   mode: gameModeSchema,
   humanColor: z.union([colorSchema, z.literal('random')]),
   masterId: z.string(),
+  /** Segundo maestro para Robot vs robot. `null` o ausente: el maestro juega contra sí mismo. */
+  rivalMasterId: z.string().nullish(),
   elo: z.number().int(),
   /** Minutos por jugador. `null` = sin reloj. */
   minutes: z.number().nullable(),
