@@ -1,0 +1,11 @@
+/* Avatar del maestro: la boca se abre y cierra mientras habla, y el escudo emite un aro suave. */
+.cb-crest__wave { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.cb-crest.is-speaking .cb-crest__wave { animation: cb-voice 1.1s ease-out infinite; }
+.cb-crest.is-speaking .cb-avatar__talk { opacity: 1; transform-box: fill-box; transform-origin: center; animation: cb-talk 0.3s ease-in-out infinite alternate; }
+.cb-crest.is-speaking .cb-avatar__mouth { opacity: 0; }
+@keyframes cb-voice { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.22); opacity: 0; } }
+@keyframes cb-talk { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+/* Quien prefiere menos movimiento ve la boca abierta fija mientras habla. */
+@media (prefers-reduced-motion: reduce) {
+  .cb-crest.is-speaking .cb-crest__wave, .cb-crest.is-speaking .cb-avatar__talk { animation: none; }
+}
