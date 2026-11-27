@@ -1,0 +1,101 @@
+# FluidNC — ESP32-M del Chessbot V3 (CoreXY + electroimán).  PLANTILLA SIN VALIDAR EN PLACA REAL.
+# Antes de usar: verificar cada pin con la ficha de pines, la sintaxis con la versión de FluidNC instalada
+# (https://github.com/bdring/FluidNC/wiki) y el sentido de giro/finales de carrera con el motor SIN correa.
+# Valores marcados con «AJUSTAR» dependen de la mecánica y se calibran en banco (ver docs/CALIBRACION.md).
+# --- Identificación ---
+name: "Chessbot V3 CoreXY"
+board: "ESP32 Dev Controller V4"
+meta: "plantilla 0.1"
+
+# --- Cinemática (CoreXY) ---
+kinematics:
+  corexy:
+
+# --- Motores: generación de pasos ---
+stepping:
+  engine: RMT
+  idle_ms: 250
+  pulse_us: 4
+  dir_delay_us: 1
+  disable_delay_us: 0
+
+# --- Arranque ---
+start:
+  must_home: false          # el tablero se coloca a mano; HOME se hace con $H al encender (o con el botón de la pantalla)
+
+# --- Comunicación con la Raspberry Pi ---
+# Enlace con la Raspberry Pi (el núcleo habla G-code por aquí). 115200 8N1; niveles 3,3 V.
+uart1:
+  txd_pin: gpio.17          # AJUSTAR según la placa
+  rxd_pin: gpio.16
+  baud: 115200
+  mode: 8N1
+
+uart_channel1:
+  report_interval_ms: 0     # el núcleo sondea con '?': nada sin pedir
+  message_level: Warn
+
+# --- Ejes: recorrido y velocidades ---
+axes:
+  shared_stepper_disable_pin: gpio.13:low
+  x:
+    steps_per_mm: 80          # AJUSTAR: 200 pasos × microstepping 16 / (paso de correa GT2 2 mm × 20 dientes)
+    max_rate_mm_per_min: 20000
+    acceleration_mm_per_sec2: 1500   # AJUSTAR: bajar si el imán suelta la pieza al arrancar
+    max_travel_mm: 560        # 8 casillas de 50 mm + 2 zonas de captura (2 columnas) a cada lado
+    soft_limits: true
+    homing:
+      cycle: 1
+      positive_direction: false
+      mpos_mm: 0
+      feed_mm_per_min: 600
+      seek_mm_per_min: 3000
+      settle_ms: 250
+      seek_scaler: 1.1
+      feed_scaler: 1.1
+    motor0:
+      limit_neg_pin: gpio.35:low     # final de carrera (activo en bajo con pull externo)
+      hard_limits: true
+      pulloff_mm: 3
+      stepstick:
+        step_pin: gpio.12
+        direction_pin: gpio.14
+  y:
+    steps_per_mm: 80
+    max_rate_mm_per_min: 20000
+    acceleration_mm_per_sec2: 1500
+    max_travel_mm: 400        # 8 casillas de 50 mm
+    soft_limits: true
+    homing:
+      cycle: 1
+      positive_direction: false
+      mpos_mm: 0
+      feed_mm_per_min: 600
+      seek_mm_per_min: 3000
+      settle_ms: 250
+      seek_scaler: 1.1
+      feed_scaler: 1.1
+    motor0:
+      limit_neg_pin: gpio.34:low
+      hard_limits: true
+      pulloff_mm: 3
+      stepstick:
+        step_pin: gpio.26
+        direction_pin: gpio.25
+
+# --- Parada de emergencia ---
+# Parada de emergencia: pone FluidNC en ALARM (el núcleo lo ve y pide recuperación).
+control:
+  safety_door_pin: NO_PIN
+  reset_pin: NO_PIN
+  feed_hold_pin: NO_PIN
+  cycle_start_pin: NO_PIN
+  macro0_pin: NO_PIN
+
+# --- Salidas auxiliares: electroimán ---
+# Electroimán: salida digital 0 → M62 P0 (on, sincronizado con el movimiento) / M63 P0 (off).
+# Va al puente H / driver del electroimán. Si se prefiere PWM de intensidad, usar spindle/PWM y cambiar
+# --magnet-on/--magnet-off del núcleo a «M3 S…» / «M5».
+user_outputs:
+  digital0_pin: gpio.27
+  digital1_pin: NO_PIN
