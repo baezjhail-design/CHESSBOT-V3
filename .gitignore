@@ -48,4 +48,10 @@ yarn-error.log*
 # Firmware
 *.bin
 *.elf
-*.map# archivos ignorados por git
+*.map
+
+# archivos ignorados por git
+
+#AI_Workspace
+.workbuddy-ai/
+
