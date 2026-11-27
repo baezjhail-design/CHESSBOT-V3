@@ -1,0 +1,16 @@
+# Unidad de usuario de ejemplo: ~/.config/systemd/user/chessbot.service
+#   systemctl --user daemon-reload && systemctl --user enable --now chessbot.service
+# Requiere sesión gráfica iniciada (DISPLAY/WAYLAND_DISPLAY los aporta la sesión).
+[Unit]
+Description=ChessBot (pantalla completa)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=%h/chessbot-linux-aarch64/chessbot --hide-cursor
+WorkingDirectory=%h/chessbot-linux-aarch64
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
