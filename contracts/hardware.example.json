@@ -1,0 +1,12 @@
+{
+  "squareMm": 50,
+  "xOffsetSq": 2.0,
+  "travelFeed": 15000,
+  "carryFeed": 6000,
+  "magnetOn": "M62 P0",
+  "magnetOff": "M63 P0",
+  "settleMs": 120,
+  "warnTempC": 60,
+  "stopTempC": 75,
+  "baud": 115200
+}
