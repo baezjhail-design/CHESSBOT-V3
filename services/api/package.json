@@ -1,0 +1,36 @@
+{
+  "name": "chessbot-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "API de Chessbot: HTTP + WebSocket hacia la pantalla, socket Unix hacia el núcleo C++.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsc -p tsconfig.json && node scripts/copy-data.mjs",
+    "bundle": "node scripts/bundle.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tools.json --noEmit",
+    "puzzles:demo": "tsx tools/puzzles/make-demo.ts",
+    "puzzles:curate": "tsx tools/puzzles/curate.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.0.0",
+    "@fastify/static": "^8.0.0",
+    "@fastify/websocket": "^11.0.0",
+    "fastify": "^5.0.0",
+    "ws": "^8.18.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.5.0",
+    "chess.js": "^1.4.0",
+    "chessops": "^0.15.1",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.19.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
