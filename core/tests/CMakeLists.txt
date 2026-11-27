@@ -1,0 +1,6 @@
+file(GLOB TEST_SOURCES CONFIGURE_DEPENDS test_*.cpp)
+add_executable(core_tests main.cpp ${TEST_SOURCES})
+target_link_libraries(core_tests PRIVATE chessbot_lib)
+target_compile_options(core_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME core_tests COMMAND core_tests)
+target_include_directories(core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/sensor-esp32/include)
