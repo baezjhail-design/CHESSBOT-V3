@@ -1,0 +1,23 @@
+# Servicio de systemd para la voz de los maestros (Piper) en una Raspberry Pi.
+# Instalar:
+#   scripts/tts/instalar-piper.sh
+#   sudo cp scripts/chessbot-tts.service /etc/systemd/system/
+#   (editar User y las rutas si no usas "pi" y /home/pi/CHESSBOT-V3)
+#   sudo systemctl daemon-reload && sudo systemctl enable --now chessbot-tts
+[Unit]
+Description=ChessBot - voz de los maestros (Piper)
+After=network.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/CHESSBOT-V3
+ExecStart=/home/pi/.local/share/chessbot/venv/bin/python /home/pi/CHESSBOT-V3/scripts/tts/piper_tts_server.py
+Restart=on-failure
+RestartSec=3
+# Cuatro modelos medianos en memoria caben de sobra; esto evita que un fallo se coma la RAM del robot.
+MemoryMax=1500M
+# El juego (API, sensores, motores) manda: la voz cede el procesador si hace falta.
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
